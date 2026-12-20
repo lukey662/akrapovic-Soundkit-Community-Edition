@@ -17,7 +17,7 @@ Provide a modern Android app that locally controls an Akrapovic Sound Kit BLE re
 - Android release artifacts are signed only when `ANDROID_RELEASE_STORE_FILE`,
   `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, and
   `ANDROID_RELEASE_KEY_PASSWORD` are supplied by the build environment.
-- Android marketing version: 0.3.9 (version code: 12). iOS remains 0.3.0 until its next cut.
+- Android marketing version: 0.3.10 (version code: 13). iOS remains 0.3.0 until its next cut.
 
 ## Architecture
 
@@ -113,7 +113,7 @@ flowchart TD
 - Android Open/Close/Status launcher-shortcut fulfillment is internal-only: `AssistantActionActivity` accepts a fixed action only, and `VoiceValveActionRouter` resolves the saved default receiver without accepting a BLE address. It reconnects only that receiver within 8 seconds and waits for the first receiver status, then sends Open/Close through `ValveCommandCoordinator`; status reports only a known receiver notification state. Google Assistant custom App Actions are deliberately not advertised because no reliable IoT fulfillment contract is declared.
 - GATT discovery and notification subscription establish readiness; write acknowledgement is transport-only and a target-state notification confirms a command result.
 - Quick Settings tile opens the app when disconnected (through a `PendingIntent` on Android 14+) and toggles the last known valve state when connected.
-- Android Auto exposes minimal low-distraction controls through the IoT category: one `PaneTemplate` with a constant title (**Car Sound Kit**), the valve art as the pane image, and one row whose title is the receiver name and whose text is the live status. Because title and row titles stay constant, every update is a template refresh while the buttons change freely: none while connecting, **Connect** when disconnected, otherwise **Open** and **Close** (the one that changes state is primary, the other disabled). The buttons use plain click listeners and work while driving. It is testable on DHU and compatible Automotive OS targets. A real car lists it only when the app is installed from Play internal sharing or the internal test track; Unknown sources does not apply to the Car App Library. Version `0.3.9` is on that internal track. A public Google Play projected listing remains out of scope because valve control does not fit a published category. See `DOCS.md` § Android Auto Testing.
+- Android Auto exposes minimal low-distraction controls through the IoT category: one `PaneTemplate` with a constant title (**Car Sound Kit**), the valve art as the pane image, and one row whose title is the receiver name and whose text is the live status. Because title and row titles stay constant, every update is a template refresh while the buttons change freely: none while connecting, **Connect** when disconnected, otherwise **Open** and **Close** (the one that changes state is primary, the other disabled). The buttons use plain click listeners and work while driving. It is testable on DHU and compatible Automotive OS targets. A real car lists it only when the app is installed from Play internal sharing or the internal test track; Unknown sources does not apply to the Car App Library. Version `0.3.10` is on that internal track. A public Google Play projected listing remains out of scope because valve control does not fit a published category. See `DOCS.md` § Android Auto Testing.
 
 ## Security
 

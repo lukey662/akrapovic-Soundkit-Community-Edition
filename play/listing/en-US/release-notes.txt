@@ -1,1 +1,1 @@
-0.3.9: The app now explains the 6-digit pairing PIN printed on your receiver, during setup and while Android's pairing prompt is open. If pairing is cancelled, the PIN is wrong or it times out, Home says so with Try again and a shortcut to Bluetooth settings, instead of retrying on its own. Removing a receiver now reminds you the phone stays paired and opens Bluetooth settings.
+0.3.10: Fixes Home staying on "Pairing" after you enter the receiver's PIN. The app now moves on as soon as Android finishes pairing, instead of waiting a minute and reporting a timeout.

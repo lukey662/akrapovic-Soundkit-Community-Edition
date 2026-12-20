@@ -2,6 +2,14 @@
 
 Android releases of Car Sound Kit Control. Store text lives in `play/listing/en-US/`.
 
+## 0.3.10 (versionCode 13) — Play internal testing
+
+### Fixed
+
+- Home no longer stays on **Pairing** after the PIN is accepted. The app listened for Android's "pairing finished" broadcast with a receiver that drops broadcasts from the Bluetooth stack, so it waited out the 60 s timeout and reported **Pairing timed out** even though the phone and receiver were paired. The receiver now accepts the stack's broadcast, the app also re-checks the pairing state every second while pairing, and the timeout checks once more before giving up. Diagnostics say which of the three saw pairing finish.
+
+The watch build is 1000013.
+
 ## 0.3.9 (versionCode 12) — Play internal testing
 
 ### Changed

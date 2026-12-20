@@ -78,6 +78,8 @@ object BleTimeouts {
 
     /** Time allowed for the user to read the PIN off the receiver and type it into Android's dialog. */
     const val PAIRING_MS = 60_000L
+    /** How often bond state is re-read while pairing, in case the bond broadcast is missed. */
+    const val PAIRING_POLL_MS = 1_000L
     const val DISCOVERY_MS = 10_000L
     const val SUBSCRIPTION_MS = 5_000L
     const val COMMAND_CONFIRMATION_MS = 5_000L

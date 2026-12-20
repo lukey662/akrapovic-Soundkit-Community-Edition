@@ -532,30 +532,70 @@ class BleConnectionManager @Inject constructor(
         _connectionState.value = ConnectionState.Connecting(device, pairing = true)
     }
 
+    /**
+     * ACTION_BOND_STATE_CHANGED comes from the Bluetooth stack, which runs as its own uid rather than
+     * the system uid, so a RECEIVER_NOT_EXPORTED registration silently drops it. The action is
+     * protected (only the stack may send it), so exporting the receiver opens nothing to other apps.
+     */
     private fun registerBondReceiver() {
         if (bondReceiverRegistered) return
         ContextCompat.registerReceiver(
             context,
             bondReceiver,
             IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
+            ContextCompat.RECEIVER_EXPORTED,
         )
         bondReceiverRegistered = true
         mainHandler.removeCallbacks(bondTimeout)
+        mainHandler.removeCallbacks(bondPoll)
         mainHandler.postDelayed(bondTimeout, BleTimeouts.PAIRING_MS)
+        mainHandler.postDelayed(bondPoll, BleTimeouts.PAIRING_POLL_MS)
     }
 
     private fun unregisterBondReceiver() {
         mainHandler.removeCallbacks(bondTimeout)
+        mainHandler.removeCallbacks(bondPoll)
         if (!bondReceiverRegistered) return
         runCatching { context.unregisterReceiver(bondReceiver) }
         bondReceiverRegistered = false
     }
 
+    /** Leaves the pairing state once Android reports the receiver bonded, however we learned it. */
+    @SuppressLint("MissingPermission")
+    private fun onBondCompleted(activeGatt: BluetoothGatt, source: String) {
+        if (!bondReceiverRegistered || !isActiveGatt(activeGatt)) return
+        diagnosticsRepository.info("Receiver pairing complete ($source); discovering GATT services")
+        unregisterBondReceiver()
+        connectedDevice?.let { _connectionState.value = ConnectionState.Connecting(it) }
+        activeGatt.discoverServices()
+    }
+
+    /**
+     * Backstop for a missed bond broadcast: some stacks deliver it late or not at all, which used to
+     * leave Home on "Pairing" until the timeout even though the PIN had been accepted.
+     */
+    @SuppressLint("MissingPermission")
+    private val bondPoll: Runnable = object : Runnable {
+        override fun run() {
+            val activeGatt = gatt ?: return
+            if (!bondReceiverRegistered) return
+            if (activeGatt.device.bondState == BluetoothDevice.BOND_BONDED) {
+                onBondCompleted(activeGatt, "bond state poll")
+                return
+            }
+            mainHandler.postDelayed(this, BleTimeouts.PAIRING_POLL_MS)
+        }
+    }
+
     /** A PIN dialog left open (or hidden in the shade) must not hold the link forever. */
+    @SuppressLint("MissingPermission")
     private val bondTimeout = Runnable {
         val activeGatt = gatt ?: return@Runnable
         if (!bondReceiverRegistered) return@Runnable
+        if (activeGatt.device.bondState == BluetoothDevice.BOND_BONDED) {
+            onBondCompleted(activeGatt, "found at timeout")
+            return@Runnable
+        }
         diagnosticsRepository.warning("Receiver pairing did not finish within ${BleTimeouts.PAIRING_MS / 1000}s")
         failAndClose(
             activeGatt,
@@ -580,12 +620,7 @@ class BleConnectionManager @Inject constructor(
             if (!isActiveGatt(activeGatt)) return
 
             when (intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE)) {
-                BluetoothDevice.BOND_BONDED -> {
-                    diagnosticsRepository.info("Receiver pairing complete; discovering GATT services")
-                    unregisterBondReceiver()
-                    connectedDevice?.let { _connectionState.value = ConnectionState.Connecting(it) }
-                    activeGatt.discoverServices()
-                }
+                BluetoothDevice.BOND_BONDED -> onBondCompleted(activeGatt, "broadcast")
                 BluetoothDevice.BOND_NONE -> {
                     val reason = intent.getIntExtra(PairingOutcome.EXTRA_BOND_REASON, PairingOutcome.REASON_UNKNOWN)
                     val kind = PairingOutcome.classifyBondEnded(reason)
